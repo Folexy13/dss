@@ -231,7 +231,7 @@ spec:
       serviceAccountName: duress-workload-identity
       containers:
       - name: duress-frontend
-        image: gcr.io/preplink/duress-security/frontend:latest
+        image: europe-west1-docker.pkg.dev/preplink/duress-security/frontend:latest
         ports:
         - containerPort: 3000
           name: http

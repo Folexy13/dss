@@ -31,7 +31,7 @@ spec:
       serviceAccountName: duress-workload-identity
       containers:
       - name: auth-gateway
-        image: gcr.io/preplink/duress-security/auth-gateway:latest
+        image: europe-west1-docker.pkg.dev/preplink/duress-security/auth-gateway:latest
         ports:
         - containerPort: 3001
           name: http

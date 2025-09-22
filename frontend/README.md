@@ -259,23 +259,8 @@ kubectl apply -f k8s/
 
 This project is developed for the GKE 10th Birthday Hackathon and is intended for demonstration purposes.
 
-## 🤝 Contributing
 
-This is a hackathon project. For questions or suggestions:
-1. Check existing issues
-2. Create detailed bug reports
-3. Follow coding standards
-4. Include tests for new features
 
-## 📞 Support
-
-For hackathon-related questions:
-- Check the demo documentation
-- Review the API documentation
-- Test with the provided environment
-- Contact the development team
-
----
 
 **🏆 GKE 10th Birthday Hackathon Project**
 *Demonstrating AI-powered security with Google Cloud technologies*
