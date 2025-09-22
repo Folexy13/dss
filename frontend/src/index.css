@@ -1,0 +1,198 @@
+/* Global Styles - Bank of Anthos Theme */
+
+html, body {
+  font-family: 'Roboto', sans-serif !important;
+  font-size: 1.1rem;
+  margin: 0;
+  padding: 0;
+  background-color: #ffffff !important;
+}
+
+p {
+  margin-bottom: 0rem !important;
+}
+
+small {
+  font-size: 0.9rem;
+}
+
+.pop-up-label {
+  font-size: 24px;
+  font-weight: 500;
+  color: #343434;
+}
+
+label {
+  font-size: 0.9rem;
+}
+
+/* MATERIAL ICONS */
+.material-icons {
+  color: #008A20;
+  vertical-align: middle !important;
+}
+
+.button-icon {
+  font-size: 24px;
+  color: #008A20;
+}
+
+.money-icon {
+  font-size: 24px;
+  color: #008A20;
+}
+
+.modal-icon {
+  font-size: 18px !important;
+  margin-right: 8px;
+  width: 18px;
+  color: #008A20;
+}
+
+.arrow-back {
+  font-size: 15px;
+  color: #008A20;
+}
+
+#deposit-icon {
+  color: white !important;
+  vertical-align: middle !important;
+}
+
+#payment-icon {
+  color: white !important;
+  vertical-align: middle !important;
+}
+
+/* TOP NAVIGATION */
+.header {
+  margin-bottom: 2rem;
+}
+
+.header-title, .card-header-title {
+  font-weight: 500;
+  color: #343434;
+}
+
+#cymbal-logo {
+  max-width: 80%;
+  max-height: 80%;
+  vertical-align: middle;
+}
+
+.navbar-top {
+  background-color: white;
+  min-height: 80px;
+  color: white;
+  position: relative;
+}
+
+.nav-item {
+  font-size: 24px !important;
+  margin: auto;
+  margin-left: 20px;
+}
+
+/* BUTTONS */
+.btn-primary {
+  background-color: #008A20;
+  border-color: #008A20;
+  font-weight: 500;
+}
+
+.btn-primary:hover {
+  background-color: #006619;
+  border-color: #006619;
+}
+
+.btn-outline-primary {
+  color: #008A20;
+  border-color: #008A20;
+}
+
+.btn-outline-primary:hover {
+  background-color: #008A20;
+  border-color: #008A20;
+}
+
+/* CARDS */
+.card {
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.card-title {
+  margin-bottom: 0.75rem;
+}
+
+.header-body {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.sign-in {
+  padding: 2rem;
+}
+
+/* FORMS */
+.form-control {
+  border-radius: 0.375rem;
+  border: 1px solid #ced4da;
+}
+
+.form-control:focus {
+  border-color: #008A20;
+  box-shadow: 0 0 0 0.2rem rgba(0, 138, 32, 0.25);
+}
+
+/* ALERTS */
+.alert-info {
+  color: #0c5460;
+  background-color: #d1ecf1;
+  border-color: #bee5eb;
+}
+
+.alert-danger {
+  color: #721c24;
+  background-color: #f8d7da;
+  border-color: #f5c6cb;
+}
+
+/* UTILITY CLASSES */
+.text-center {
+  text-align: center !important;
+}
+
+.text-uppercase {
+  text-transform: uppercase !important;
+}
+
+.text-muted {
+  color: #6c757d !important;
+}
+
+.secondary-text {
+  color: #6c757d;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.error-icon {
+  vertical-align: middle;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .container {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+  
+  .col-lg-6.offset-lg-3 {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}

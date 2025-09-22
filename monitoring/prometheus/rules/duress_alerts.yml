@@ -1,0 +1,108 @@
+groups:
+  - name: duress_security_alerts
+    rules:
+      # High priority duress events
+      - alert: DuressLoginDetected
+        expr: increase(duress_logins_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          component: auth-gateway
+        annotations:
+          summary: "Duress login detected"
+          description: "A duress login has been detected. User may be under threat."
+
+      - alert: MultipleDuressLogins
+        expr: duress_logins_total > 3
+        for: 1m
+        labels:
+          severity: critical
+          component: auth-gateway
+        annotations:
+          summary: "Multiple duress logins detected"
+          description: "Multiple duress logins detected within short timeframe. Potential security incident."
+
+      - alert: HighThreatLevel
+        expr: threat_level > 80
+        for: 2m
+        labels:
+          severity: warning
+          component: security-monitor
+        annotations:
+          summary: "High threat level detected"
+          description: "System threat level is {{ $value }}%, requires attention."
+
+      # System health alerts
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+          component: "{{ $labels.job }}"
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Service {{ $labels.job }} has been down for more than 30 seconds."
+
+      - alert: HighResponseTime
+        expr: response_time_ms > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: data-generator
+        annotations:
+          summary: "High response time detected"
+          description: "Response time is {{ $value }}ms, above normal thresholds."
+
+      - alert: HighMemoryUsage
+        expr: memory_usage_bytes / 1024 / 1024 > 500
+        for: 5m
+        labels:
+          severity: warning
+          component: data-generator
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value }}MB, consider scaling or optimization."
+
+  - name: duress_activity_monitoring
+    rules:
+      # Data generation monitoring
+      - alert: ExcessiveFakeDataGeneration
+        expr: rate(fake_transactions_generated[10m]) > 10
+        for: 2m
+        labels:
+          severity: info
+          component: data-generator
+        annotations:
+          summary: "High fake data generation rate"
+          description: "Fake transaction generation rate is {{ $value }} per second."
+
+      - alert: NoDataGenerationActivity
+        expr: rate(data_generation_requests[30m]) == 0
+        for: 10m
+        labels:
+          severity: warning
+          component: data-generator
+        annotations:
+          summary: "No data generation activity"
+          description: "No data generation requests in the last 30 minutes."
+
+      # Security monitoring
+      - alert: SecurityAlertsSpike
+        expr: increase(security_alerts_triggered[10m]) > 10
+        for: 1m
+        labels:
+          severity: warning
+          component: security-monitor
+        annotations:
+          summary: "Spike in security alerts"
+          description: "{{ $value }} security alerts triggered in the last 10 minutes."
+
+      - alert: ActiveDuressSessionsHigh
+        expr: active_duress_sessions > 5
+        for: 5m
+        labels:
+          severity: warning
+          component: decoy-orchestrator
+        annotations:
+          summary: "High number of active duress sessions"
+          description: "{{ $value }} duress sessions are currently active."

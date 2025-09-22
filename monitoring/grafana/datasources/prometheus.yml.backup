@@ -1,0 +1,53 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: 5s
+
+  - job_name: 'decoy-orchestrator'
+    static_configs:
+      - targets: ['decoy-orchestrator:3002']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'security-monitor'
+    static_configs:
+      - targets: ['security-monitor:3003']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'data-generator'
+    static_configs:
+      - targets: ['data-generator:3004']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'alert-orchestrator'
+    static_configs:
+      - targets: ['alert-orchestrator:3005']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'admin-dashboard'
+    static_configs:
+      - targets: ['admin-dashboard:3006']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # Infrastructure
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+    scrape_interval: 60s
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    scrape_interval: 60s

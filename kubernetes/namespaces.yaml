@@ -1,0 +1,21 @@
+# Namespace for Duress Security System (DSS)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: duress-security
+  labels:
+    name: duress-security
+    app.kubernetes.io/name: duress-security-system
+    app.kubernetes.io/component: security
+    app.kubernetes.io/part-of: bank-of-anthos-enhanced
+---
+# Namespace for Security Monitoring
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: duress-monitoring
+  labels:
+    name: duress-monitoring
+    app.kubernetes.io/name: duress-monitoring
+    app.kubernetes.io/component: monitoring
+    app.kubernetes.io/part-of: bank-of-anthos-enhanced

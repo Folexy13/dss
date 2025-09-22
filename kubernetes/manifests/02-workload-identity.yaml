@@ -1,0 +1,100 @@
+# Workload Identity Configuration for GKE Hackathon
+# Enables secure access to Google AI APIs and other GCP services
+
+---
+# Service Account for Duress Security System
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: duress-workload-identity
+  namespace: duress-security
+  labels:
+    app.kubernetes.io/name: duress-security-system
+    hackathon: gke-turns-10
+  annotations:
+    iam.gke.io/gcp-service-account: duress-gsa@preplink.iam.gserviceaccount.com
+---
+# Service Account for AI Agents
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-workload-identity
+  namespace: ai-agents
+  labels:
+    app.kubernetes.io/name: ai-agents
+    hackathon: gke-turns-10
+  annotations:
+    iam.gke.io/gcp-service-account: duress-gsa@preplink.iam.gserviceaccount.com
+---
+# ClusterRole for Duress Security System
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: duress-security-reader
+  labels:
+    hackathon: gke-turns-10
+rules:
+- apiGroups: [""]
+  resources: ["pods", "services", "endpoints"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["networking.k8s.io"]
+  resources: ["ingresses"]
+  verbs: ["get", "list", "watch"]
+---
+# ClusterRoleBinding for Duress Security System
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: duress-security-reader-binding
+  labels:
+    hackathon: gke-turns-10
+subjects:
+- kind: ServiceAccount
+  name: duress-workload-identity
+  namespace: duress-security
+- kind: ServiceAccount
+  name: ai-workload-identity
+  namespace: ai-agents
+roleRef:
+  kind: ClusterRole
+  name: duress-security-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+# Role for managing Bank of Anthos interactions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: bank-of-anthos
+  name: bank-anthos-integrator
+  labels:
+    hackathon: gke-turns-10
+rules:
+- apiGroups: [""]
+  resources: ["services", "endpoints", "pods"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["services/proxy"]
+  verbs: ["get", "create"]
+---
+# RoleBinding for Bank of Anthos integration
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bank-anthos-integrator-binding
+  namespace: bank-of-anthos
+  labels:
+    hackathon: gke-turns-10
+subjects:
+- kind: ServiceAccount
+  name: duress-workload-identity
+  namespace: duress-security
+- kind: ServiceAccount
+  name: ai-workload-identity
+  namespace: ai-agents
+roleRef:
+  kind: Role
+  name: bank-anthos-integrator
+  apiGroup: rbac.authorization.k8s.io

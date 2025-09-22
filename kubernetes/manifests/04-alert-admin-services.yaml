@@ -1,0 +1,303 @@
+# Alert Orchestrator and Admin Dashboard Services
+# Handles emergency notifications and provides management interface
+
+---
+# Alert Orchestrator Deployment - Manages emergency notifications
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-orchestrator
+  namespace: duress-security
+  labels:
+    app: alert-orchestrator
+    component: alerting
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: alert-orchestrator
+  template:
+    metadata:
+      labels:
+        app: alert-orchestrator
+        component: alerting
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: alert-orchestrator
+        image: gcr.io/preplink/duress-security/alert-orchestrator:latest
+        ports:
+        - containerPort: 3005
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3005
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3005
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Alert Orchestrator Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-orchestrator
+  namespace: duress-security
+  labels:
+    app: alert-orchestrator
+    component: alerting
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: alert-orchestrator
+  ports:
+  - port: 80
+    targetPort: 3005
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# Admin Dashboard Deployment - Management and monitoring interface
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-dashboard
+  namespace: duress-security
+  labels:
+    app: admin-dashboard
+    component: management
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: admin-dashboard
+  template:
+    metadata:
+      labels:
+        app: admin-dashboard
+        component: management
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: admin-dashboard
+        image: gcr.io/preplink/duress-security/admin-dashboard:latest
+        ports:
+        - containerPort: 3006
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3006
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3006
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "384Mi"
+            cpu: "300m"
+          limits:
+            memory: "768Mi"
+            cpu: "600m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Admin Dashboard Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-dashboard
+  namespace: duress-security
+  labels:
+    app: admin-dashboard
+    component: management
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: admin-dashboard
+  ports:
+  - port: 80
+    targetPort: 3006
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# Frontend Service - User interface for duress system
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: duress-frontend
+  namespace: duress-security
+  labels:
+    app: duress-frontend
+    component: frontend
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: duress-frontend
+  template:
+    metadata:
+      labels:
+        app: duress-frontend
+        component: frontend
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: duress-frontend
+        image: gcr.io/preplink/duress-security/frontend:latest
+        ports:
+        - containerPort: 3000
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Frontend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: duress-frontend
+  namespace: duress-security
+  labels:
+    app: duress-frontend
+    component: frontend
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: duress-frontend
+  ports:
+  - port: 80
+    targetPort: 3000
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP

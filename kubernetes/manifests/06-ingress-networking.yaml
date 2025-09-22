@@ -1,0 +1,281 @@
+# Ingress and Networking Configuration
+# External access and load balancing for the hackathon project
+
+---
+# Ingress for Duress Security System
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: duress-security-ingress
+  namespace: duress-security
+  labels:
+    app.kubernetes.io/name: duress-security-system
+    hackathon: gke-turns-10
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "duress-security-ip"
+    networking.gke.io/managed-certificates: "duress-ssl-cert"
+    kubernetes.io/ingress.allow-http: "false"
+    ingress.gcp.kubernetes.io/frontend-config: "duress-frontend-config"
+    cloud.google.com/backend-config: '{"default": "duress-backend-config"}'
+spec:
+  rules:
+  - host: duress-security.preplink.dev
+    http:
+      paths:
+      # Frontend routes
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: duress-frontend
+            port:
+              number: 80
+      # API routes
+      - path: /api/auth/*
+        pathType: Prefix
+        backend:
+          service:
+            name: auth-gateway
+            port:
+              number: 80
+      - path: /api/security/*
+        pathType: Prefix
+        backend:
+          service:
+            name: security-monitor
+            port:
+              number: 80
+      - path: /api/decoy/*
+        pathType: Prefix
+        backend:
+          service:
+            name: decoy-orchestrator
+            port:
+              number: 80
+      - path: /api/data/*
+        pathType: Prefix
+        backend:
+          service:
+            name: data-generator
+            port:
+              number: 80
+      - path: /api/alerts/*
+        pathType: Prefix
+        backend:
+          service:
+            name: alert-orchestrator
+            port:
+              number: 80
+      - path: /api/admin/*
+        pathType: Prefix
+        backend:
+          service:
+            name: admin-dashboard
+            port:
+              number: 80
+      # AI Agent routes
+      - path: /api/ai/gemini/*
+        pathType: Prefix
+        backend:
+          service:
+            name: gemini-agent
+            port:
+              number: 80
+      - path: /api/mcp/*
+        pathType: Prefix
+        backend:
+          service:
+            name: mcp-server
+            port:
+              number: 7002
+---
+# Managed SSL Certificate
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: duress-ssl-cert
+  namespace: duress-security
+  labels:
+    hackathon: gke-turns-10
+spec:
+  domains:
+    - duress-security.preplink.dev
+---
+# Frontend Configuration for security headers
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: duress-frontend-config
+  namespace: duress-security
+  labels:
+    hackathon: gke-turns-10
+spec:
+  redirectToHttps:
+    enabled: true
+    responseCodeName: MOVED_PERMANENTLY_DEFAULT
+---
+# Backend Configuration for health checks and timeout
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: duress-backend-config
+  namespace: duress-security
+  labels:
+    hackathon: gke-turns-10
+spec:
+  healthCheck:
+    checkIntervalSec: 30
+    timeoutSec: 5
+    healthyThreshold: 1
+    unhealthyThreshold: 3
+    type: HTTP
+    requestPath: /health
+    port: 80
+  connectionDraining:
+    drainingTimeoutSec: 30
+  timeoutSec: 30
+---
+# Network Policy to allow communication between services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: duress-security-network-policy
+  namespace: duress-security
+  labels:
+    hackathon: gke-turns-10
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: duress-security
+    - namespaceSelector:
+        matchLabels:
+          name: ai-agents
+    - namespaceSelector:
+        matchLabels:
+          name: bank-of-anthos
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: duress-security
+    - namespaceSelector:
+        matchLabels:
+          name: ai-agents
+    - namespaceSelector:
+        matchLabels:
+          name: bank-of-anthos
+  # Allow access to Google AI APIs
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443
+---
+# Network Policy for AI Agents namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-agents-network-policy
+  namespace: ai-agents
+  labels:
+    hackathon: gke-turns-10
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: duress-security
+    - namespaceSelector:
+        matchLabels:
+          name: ai-agents
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: duress-security
+    - namespaceSelector:
+        matchLabels:
+          name: ai-agents
+    - namespaceSelector:
+        matchLabels:
+          name: bank-of-anthos
+  # Allow access to Google AI APIs and external services
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443
+    - protocol: TCP
+      port: 80
+---
+# Service Monitor for Prometheus scraping (if using Prometheus Operator)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: duress-security-metrics
+  namespace: duress-security
+  labels:
+    app.kubernetes.io/name: duress-security-system
+    hackathon: gke-turns-10
+spec:
+  selector:
+    matchLabels:
+      hackathon: gke-turns-10
+  endpoints:
+  - port: metrics
+    path: /metrics
+    interval: 30s
+---
+# Service Monitor for AI Agents
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ai-agents-metrics
+  namespace: ai-agents
+  labels:
+    app.kubernetes.io/name: ai-agents
+    hackathon: gke-turns-10
+spec:
+  selector:
+    matchLabels:
+      hackathon: gke-turns-10
+  endpoints:
+  - port: metrics
+    path: /metrics
+    interval: 30s
+---
+# LoadBalancer Service for direct access (alternative to Ingress)
+apiVersion: v1
+kind: Service
+metadata:
+  name: duress-frontend-lb
+  namespace: duress-security
+  labels:
+    app: duress-frontend
+    component: frontend
+    hackathon: gke-turns-10
+  annotations:
+    cloud.google.com/backend-config: '{"default": "duress-backend-config"}'
+    cloud.google.com/load-balancer-type: "External"
+spec:
+  type: LoadBalancer
+  selector:
+    app: duress-frontend
+  ports:
+  - port: 80
+    targetPort: 3000
+    protocol: TCP
+    name: http
+  - port: 443
+    targetPort: 3000
+    protocol: TCP
+    name: https

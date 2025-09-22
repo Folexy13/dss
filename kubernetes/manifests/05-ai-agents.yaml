@@ -1,0 +1,521 @@
+# AI Agent Services - ADK, MCP, and A2A Protocol Implementation
+# Cutting-edge agentic AI capabilities for the hackathon
+
+---
+# Gemini AI Agent - Main AI engine using Google AI models
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gemini-agent
+  namespace: ai-agents
+  labels:
+    app: gemini-agent
+    component: ai-engine
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gemini-agent
+  template:
+    metadata:
+      labels:
+        app: gemini-agent
+        component: ai-engine
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: ai-workload-identity
+      containers:
+      - name: gemini-agent
+        image: gcr.io/preplink/duress-security/gemini-agent:latest
+        ports:
+        - containerPort: 8080
+          name: http
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: GOOGLE_CLOUD_PROJECT_ID
+          value: "preplink"
+        - name: GEMINI_MODEL
+          value: "gemini-pro"
+        - name: GOOGLE_AI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: duress-secrets
+              key: GOOGLE_AI_API_KEY
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 45
+          periodSeconds: 15
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Gemini AI Agent Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: gemini-agent
+  namespace: ai-agents
+  labels:
+    app: gemini-agent
+    component: ai-engine
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: gemini-agent
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# MCP Server - Model Context Protocol for Bank of Anthos API Integration
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server
+  namespace: ai-agents
+  labels:
+    app: mcp-server
+    component: mcp-protocol
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: mcp-server
+  template:
+    metadata:
+      labels:
+        app: mcp-server
+        component: mcp-protocol
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: ai-workload-identity
+      containers:
+      - name: mcp-server
+        image: gcr.io/preplink/duress-security/mcp-server:latest
+        ports:
+        - containerPort: 7002
+          name: http
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: BANK_OF_ANTHOS_NAMESPACE
+          value: "bank-of-anthos"
+        - name: DURESS_NAMESPACE
+          value: "duress-security"
+        - name: MCP_SERVER_PORT
+          value: "7002"
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 7002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 7002
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# MCP Server Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-server
+  namespace: ai-agents
+  labels:
+    app: mcp-server
+    component: mcp-protocol
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: mcp-server
+  ports:
+  - port: 7002
+    targetPort: 7002
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# ADK Registry - Agent Development Kit Registry
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adk-registry
+  namespace: ai-agents
+  labels:
+    app: adk-registry
+    component: adk
+    hackathon: gke-turns-10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adk-registry
+  template:
+    metadata:
+      labels:
+        app: adk-registry
+        component: adk
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: ai-workload-identity
+      containers:
+      - name: adk-registry
+        image: gcr.io/preplink/duress-security/adk-registry:latest
+        ports:
+        - containerPort: 7001
+          name: http
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: ADK_REGISTRY_PORT
+          value: "7001"
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 7001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 7001
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# ADK Registry Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: adk-registry
+  namespace: ai-agents
+  labels:
+    app: adk-registry
+    component: adk
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: adk-registry
+  ports:
+  - port: 7001
+    targetPort: 7001
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# A2A Discovery Service - Agent2Agent protocol discovery
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: a2a-discovery
+  namespace: ai-agents
+  labels:
+    app: a2a-discovery
+    component: a2a-protocol
+    hackathon: gke-turns-10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: a2a-discovery
+  template:
+    metadata:
+      labels:
+        app: a2a-discovery
+        component: a2a-protocol
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: ai-workload-identity
+      containers:
+      - name: a2a-discovery
+        image: gcr.io/preplink/duress-security/a2a-discovery:latest
+        ports:
+        - containerPort: 7003
+          name: http
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: A2A_DISCOVERY_PORT
+          value: "7003"
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 7003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 7003
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# A2A Discovery Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: a2a-discovery
+  namespace: ai-agents
+  labels:
+    app: a2a-discovery
+    component: a2a-protocol
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: a2a-discovery
+  ports:
+  - port: 7003
+    targetPort: 7003
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# MCP Client Service - Deployed in duress-security namespace
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-client
+  namespace: duress-security
+  labels:
+    app: mcp-client
+    component: mcp-integration
+    hackathon: gke-turns-10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-client
+  template:
+    metadata:
+      labels:
+        app: mcp-client
+        component: mcp-integration
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: mcp-client
+        image: gcr.io/preplink/duress-security/mcp-client:latest
+        ports:
+        - containerPort: 7004
+          name: http
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: MCP_CLIENT_PORT
+          value: "7004"
+        - name: MCP_SERVER_URL
+          value: "http://mcp-server.ai-agents.svc.cluster.local:7002"
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 7004
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 7004
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# MCP Client Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-client
+  namespace: duress-security
+  labels:
+    app: mcp-client
+    component: mcp-integration
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: mcp-client
+  ports:
+  - port: 7004
+    targetPort: 7004
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP

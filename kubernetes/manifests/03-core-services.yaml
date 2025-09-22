@@ -1,0 +1,411 @@
+# Core Duress Security System Microservices
+# Auth Gateway - Entry point for authentication and authorization
+
+---
+# Auth Gateway Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-gateway
+  namespace: duress-security
+  labels:
+    app: auth-gateway
+    component: security
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: auth-gateway
+  template:
+    metadata:
+      labels:
+        app: auth-gateway
+        component: security
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: auth-gateway
+        image: gcr.io/preplink/duress-security/auth-gateway:latest
+        ports:
+        - containerPort: 3001
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3001
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Auth Gateway Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-gateway
+  namespace: duress-security
+  labels:
+    app: auth-gateway
+    component: security
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: auth-gateway
+  ports:
+  - port: 80
+    targetPort: 3001
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# Security Monitor Deployment - AI-powered threat detection
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: security-monitor
+  namespace: duress-security
+  labels:
+    app: security-monitor
+    component: ai-security
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: security-monitor
+  template:
+    metadata:
+      labels:
+        app: security-monitor
+        component: ai-security
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: security-monitor
+        image: gcr.io/preplink/duress-security/security-monitor:latest
+        ports:
+        - containerPort: 3003
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3003
+          initialDelaySeconds: 45
+          periodSeconds: 15
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3003
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Security Monitor Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: security-monitor
+  namespace: duress-security
+  labels:
+    app: security-monitor
+    component: ai-security
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: security-monitor
+  ports:
+  - port: 80
+    targetPort: 3003
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# Decoy Orchestrator Deployment - Manages fake data generation
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: decoy-orchestrator
+  namespace: duress-security
+  labels:
+    app: decoy-orchestrator
+    component: deception
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: decoy-orchestrator
+  template:
+    metadata:
+      labels:
+        app: decoy-orchestrator
+        component: deception
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: decoy-orchestrator
+        image: gcr.io/preplink/duress-security/decoy-orchestrator:latest
+        ports:
+        - containerPort: 3002
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3002
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "384Mi"
+            cpu: "300m"
+          limits:
+            memory: "768Mi"
+            cpu: "600m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Decoy Orchestrator Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: decoy-orchestrator
+  namespace: duress-security
+  labels:
+    app: decoy-orchestrator
+    component: deception
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: decoy-orchestrator
+  ports:
+  - port: 80
+    targetPort: 3002
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP
+---
+# Data Generator Deployment - AI-powered fake data generation using Gemini
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-generator
+  namespace: duress-security
+  labels:
+    app: data-generator
+    component: ai-generation
+    hackathon: gke-turns-10
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: data-generator
+  template:
+    metadata:
+      labels:
+        app: data-generator
+        component: ai-generation
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: duress-workload-identity
+      containers:
+      - name: data-generator
+        image: gcr.io/preplink/duress-security/data-generator:latest
+        ports:
+        - containerPort: 3004
+          name: http
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - configMapRef:
+            name: duress-config
+        - secretRef:
+            name: duress-secrets
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3004
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3004
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "400m"
+          limits:
+            memory: "1Gi"
+            cpu: "800m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+---
+# Data Generator Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-generator
+  namespace: duress-security
+  labels:
+    app: data-generator
+    component: ai-generation
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: data-generator
+  ports:
+  - port: 80
+    targetPort: 3004
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: metrics
+  type: ClusterIP

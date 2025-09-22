@@ -1,0 +1,294 @@
+# Database Services for Duress Security System
+# PostgreSQL and Redis deployments for persistent storage and caching
+
+---
+# PostgreSQL Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: duress-security
+  labels:
+    app: postgres
+    component: database
+    hackathon: gke-turns-10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+        component: database
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+          name: postgres
+        env:
+        - name: POSTGRES_DB
+          valueFrom:
+            configMapKeyRef:
+              name: duress-config
+              key: DATABASE_NAME
+        - name: POSTGRES_USER
+          valueFrom:
+            configMapKeyRef:
+              name: duress-config
+              key: DATABASE_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: duress-secrets
+              key: DATABASE_PASSWORD
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+        - name: postgres-init
+          mountPath: /docker-entrypoint-initdb.d
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - $(POSTGRES_USER)
+            - -d
+            - $(POSTGRES_DB)
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - $(POSTGRES_USER)
+            - -d
+            - $(POSTGRES_DB)
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+      volumes:
+      - name: postgres-storage
+        emptyDir: {}
+      - name: postgres-init
+        configMap:
+          name: postgres-init-scripts
+---
+# PostgreSQL Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+  namespace: duress-security
+  labels:
+    app: postgres
+    component: database
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: postgres
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgres
+  type: ClusterIP
+---
+# PostgreSQL Initialization Scripts
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-scripts
+  namespace: duress-security
+  labels:
+    app: postgres
+    component: database
+    hackathon: gke-turns-10
+data:
+  init-duress-db.sql: |
+    -- Duress Security System Database Schema
+    -- Initialize tables for the hackathon project
+    
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+    
+    -- Users table for duress system authentication
+    CREATE TABLE IF NOT EXISTS duress_users (
+      id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+      username VARCHAR(255) UNIQUE NOT NULL,
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      bank_account_id VARCHAR(255), -- Link to Bank of Anthos account
+      is_active BOOLEAN DEFAULT true,
+      duress_pin VARCHAR(10), -- Special PIN for duress activation
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    
+    -- Security events table for AI monitoring
+    CREATE TABLE IF NOT EXISTS security_events (
+      id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+      user_id UUID REFERENCES duress_users(id),
+      event_type VARCHAR(100) NOT NULL, -- 'login_attempt', 'duress_detected', 'anomaly', etc.
+      severity VARCHAR(20) NOT NULL, -- 'low', 'medium', 'high', 'critical'
+      description TEXT,
+      metadata JSONB, -- Store additional event data
+      ai_analysis JSONB, -- Gemini AI analysis results
+      bank_anthos_context JSONB, -- Related Bank of Anthos data
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    
+    -- Duress activations table
+    CREATE TABLE IF NOT EXISTS duress_activations (
+      id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+      user_id UUID REFERENCES duress_users(id),
+      activation_method VARCHAR(50) NOT NULL, -- 'pin', 'biometric', 'behavioral'
+      location_data JSONB,
+      threat_level VARCHAR(20) NOT NULL,
+      fake_data_generated BOOLEAN DEFAULT false,
+      emergency_contacted BOOLEAN DEFAULT false,
+      resolved BOOLEAN DEFAULT false,
+      resolution_notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      resolved_at TIMESTAMP
+    );
+    
+    -- AI agent interactions table (MCP/A2A tracking)
+    CREATE TABLE IF NOT EXISTS agent_interactions (
+      id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+      agent_type VARCHAR(50) NOT NULL, -- 'gemini', 'mcp', 'a2a'
+      interaction_type VARCHAR(100) NOT NULL,
+      input_data JSONB,
+      output_data JSONB,
+      processing_time_ms INTEGER,
+      success BOOLEAN DEFAULT true,
+      error_message TEXT,
+      bank_anthos_api_calls JSONB, -- Track Bank of Anthos API interactions
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    
+    -- Fake data generation log
+    CREATE TABLE IF NOT EXISTS fake_data_generations (
+      id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+      duress_activation_id UUID REFERENCES duress_activations(id),
+      data_type VARCHAR(50) NOT NULL, -- 'transaction', 'balance', 'contact'
+      original_data JSONB,
+      fake_data JSONB,
+      bank_anthos_service VARCHAR(50), -- Which Bank of Anthos service was involved
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    
+    -- Alert notifications table
+    CREATE TABLE IF NOT EXISTS alert_notifications (
+      id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+      duress_activation_id UUID REFERENCES duress_activations(id),
+      notification_type VARCHAR(50) NOT NULL, -- 'sms', 'email', 'webhook'
+      recipient VARCHAR(255) NOT NULL,
+      message TEXT,
+      sent_at TIMESTAMP,
+      delivery_status VARCHAR(20) DEFAULT 'pending', -- 'pending', 'sent', 'failed'
+      delivery_attempts INTEGER DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    
+    -- Create indexes for better performance
+    CREATE INDEX IF NOT EXISTS idx_security_events_user_id ON security_events(user_id);
+    CREATE INDEX IF NOT EXISTS idx_security_events_created_at ON security_events(created_at);
+    CREATE INDEX IF NOT EXISTS idx_duress_activations_user_id ON duress_activations(user_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_interactions_created_at ON agent_interactions(created_at);
+    
+    -- Insert sample data for hackathon demo
+    INSERT INTO duress_users (username, email, password_hash, bank_account_id, duress_pin) VALUES
+    ('demo_user', 'demo@duress-security.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/WLhUK4O1vAT0R8uAq', '1234567890', '9999'),
+    ('test_user', 'test@duress-security.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/WLhUK4O1vAT0R8uAq', '0987654321', '0000')
+    ON CONFLICT (username) DO NOTHING;
+---
+# Redis Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: duress-security
+  labels:
+    app: redis
+    component: cache
+    hackathon: gke-turns-10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+        component: cache
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+          name: redis
+        command:
+        - redis-server
+        - --appendonly
+        - "yes"
+        - --appendfsync
+        - "everysec"
+        volumeMounts:
+        - name: redis-storage
+          mountPath: /data
+        livenessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+      volumes:
+      - name: redis-storage
+        emptyDir: {}
+---
+# Redis Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: duress-security
+  labels:
+    app: redis
+    component: cache
+    hackathon: gke-turns-10
+spec:
+  selector:
+    app: redis
+  ports:
+  - port: 6379
+    targetPort: 6379
+    name: redis
+  type: ClusterIP

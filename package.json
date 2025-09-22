@@ -1,0 +1,83 @@
+{
+  "name": "dss",
+  "version": "1.0.0",
+  "description": "Duress Mode Security System for Bank of Anthos - GKE 10th Birthday Hackathon",
+  "main": "index.js",
+  "scripts": {
+    "setup:all": "npm run setup:deps && npm run setup:keys && npm run setup:db",
+    "setup:deps": "cd apps/auth-gateway && npm install && cd ../decoy-orchestrator && npm install && cd ../security-monitor && npm install && cd ../data-generator && npm install && cd ../alert-orchestrator && npm install && cd ../admin-dashboard && npm install",
+    "setup:keys": "node scripts/setup/generate-keys.js",
+    "setup:db": "node scripts/setup/setup-database.js",
+    "dev:all": "concurrently \"npm run dev:auth\" \"npm run dev:decoy\" \"npm run dev:security\" \"npm run dev:data\" \"npm run dev:alerts\" \"npm run dev:admin\"",
+    "dev:auth": "cd apps/auth-gateway && npm run dev",
+    "dev:decoy": "cd apps/decoy-orchestrator && npm run dev",
+    "dev:security": "cd apps/security-monitor && npm run dev",
+    "dev:data": "cd apps/data-generator && npm run dev",
+    "dev:alerts": "cd apps/alert-orchestrator && npm run dev",
+    "dev:admin": "cd apps/admin-dashboard && npm run dev",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "test:unit": "jest tests/unit",
+    "test:integration": "jest tests/integration",
+    "test:e2e": "jest tests/e2e",
+    "build:all": "npm run build:auth && npm run build:decoy && npm run build:security && npm run build:data && npm run build:alerts && npm run build:admin",
+    "build:auth": "cd apps/auth-gateway && npm run build",
+    "build:decoy": "cd apps/decoy-orchestrator && npm run build",
+    "build:security": "cd apps/security-monitor && npm run build",
+    "build:data": "cd apps/data-generator && npm run build",
+    "build:alerts": "cd apps/alert-orchestrator && npm run build",
+    "build:admin": "cd apps/admin-dashboard && npm run build",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "k8s:deploy": "kubectl apply -f kubernetes/",
+    "k8s:delete": "kubectl delete -f kubernetes/",
+    "lint": "eslint . --ext .js,.ts",
+    "format": "prettier --write .",
+    "docs:generate": "jsdoc -c jsdoc.conf.json",
+    "monitor:health": "node scripts/monitoring/health-check.js",
+    "backup:data": "node scripts/monitoring/backup-data.js"
+  },
+  "workspaces": [
+    "apps/*",
+    "shared/lib/*"
+  ],
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5",
+    "jest": "^29.7.0",
+    "jsdoc": "^4.0.3",
+    "nodemon": "^3.1.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "winston": "^3.13.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/folexy13/gke10-dss.git"
+  },
+  "keywords": [
+    "banking-security",
+    "duress-mode",
+    "agentic-ai",
+    "gemini-ai",
+    "kubernetes",
+    "gke",
+    "microservices",
+    "hackathon",
+    "bank-of-anthos"
+  ],
+  "author": "Folajimi Aluko",
+  "license": "Apache-2.0",
+  "bugs": {
+    "url": "https://github.com/folexy13/gke10-dss/issues"
+  },
+  "homepage": "https://github.com/folexy13/gke10-dss#readme"
+}

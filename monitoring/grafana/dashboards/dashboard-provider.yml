@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'duress-security'
+    orgId: 1
+    folder: 'Duress Security System'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
