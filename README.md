@@ -1,21 +1,165 @@
-# Duress Mode Security System for Bank of Anthos
+# Duress Security System (DSS)
 
-## 🎯 GKE 10th Birthday Hackathon Challenge
+[Project Demo Video](https://youtu.be/your-video-link-here)
 
-**Revolutionizing Bank of Anthos with Agentic AI Security Capabilities**
+## 🏗️ System Architecture
 
-### 🚨 Project Overview
+```mermaid
+graph TD
+  %% Main Components
+  User([User])
+  AuthGateway["Authentication Gateway\n(Password Validation)"]
+  DecoyOrchestrator["Decoy Orchestrator\n(Fake Banking Interface)"]
+  BOA["Bank of Anthos API"]
+  DataGenerator["AI Data Generator\n(Gemini)"]
+  SecurityMonitor["Security Monitor\n(Threat Detection)"]
+  AlertSystem["Alert System"]
+  Authorities([Authorities])
+  
+  %% Data Stores
+  FakeDB[(Fake Financial Data)]
+  RealDB[(Real Bank Data)]
+  
+  %% Flow
+  User -->|Login| AuthGateway
+  AuthGateway -->|Normal Password| BOA
+  AuthGateway -->|Duress Password| DecoyOrchestrator
+  DecoyOrchestrator -->|Request Fake Data| DataGenerator
+  DataGenerator -->|Store| FakeDB
+  BOA -->|Real Data| RealDB
+  DecoyOrchestrator -->|Present to User| User
+  DecoyOrchestrator -->|Notify| SecurityMonitor
+  SecurityMonitor -->|Trigger Alert| AlertSystem
+  AlertSystem -->|Silent Notification| Authorities
+  
+  %% Styling
+  classDef core fill:#f9f,stroke:#333,stroke-width:2px;
+  classDef data fill:#bbf,stroke:#333,stroke-width:1px;
+  classDef external fill:#fbb,stroke:#333,stroke-width:1px;
+  
+  class AuthGateway,DecoyOrchestrator,DataGenerator,SecurityMonitor,AlertSystem core;
+  class FakeDB,RealDB data;
+  class User,Authorities,BOA external;
+```
 
-This project enhances the Bank of Anthos microservice application with cutting-edge agentic AI capabilities to create a revolutionary duress mode security system. During robbery or coercion situations, users can activate a "panic mode" by entering a secondary password, which seamlessly redirects them to a convincing fake banking interface while silently alerting authorities.
+[Project Demo Video](https://youtu.be/your-video-link-here)
 
-### 🏗️ Architecture Integration with Bank of Anthos
+## �️ System Architecture
 
-Our system integrates with Bank of Anthos **without modifying its core codebase**, instead building new agentic components that communicate with existing APIs through:
+```mermaid
+graph TD
+  %% Main Components
+  User([User])
+  AuthGateway["Authentication Gateway\n(Password Validation)"]
+  DecoyOrchestrator["Decoy Orchestrator\n(Fake Banking Interface)"]
+  BOA["Bank of Anthos API"]
+  DataGenerator["AI Data Generator\n(Gemini)"]
+  SecurityMonitor["Security Monitor\n(Threat Detection)"]
+  AlertSystem["Alert System"]
+  Authorities([Authorities])
+  
+  %% Data Stores
+  FakeDB[(Fake Financial Data)]
+  RealDB[(Real Bank Data)]
+  
+  %% Flow
+  User -->|Login| AuthGateway
+  AuthGateway -->|Normal Password| BOA
+  AuthGateway -->|Duress Password| DecoyOrchestrator
+  DecoyOrchestrator -->|Request Fake Data| DataGenerator
+  DataGenerator -->|Store| FakeDB
+  BOA -->|Real Data| RealDB
+  DecoyOrchestrator -->|Present to User| User
+  DecoyOrchestrator -->|Notify| SecurityMonitor
+  SecurityMonitor -->|Trigger Alert| AlertSystem
+  AlertSystem -->|Silent Notification| Authorities
+  
+  %% Styling
+  classDef core fill:#f9f,stroke:#333,stroke-width:2px;
+  classDef data fill:#bbf,stroke:#333,stroke-width:1px;
+  classDef external fill:#fbb,stroke:#333,stroke-width:1px;
+  
+  class AuthGateway,DecoyOrchestrator,DataGenerator,SecurityMonitor,AlertSystem core;
+  class FakeDB,RealDB data;
+  class User,Authorities,BOA external;
+```
 
-- **Model Context Protocol (MCP)**: Connecting to Bank of Anthos APIs
-- **Agent2Agent (A2A) Protocol**: Orchestrating intelligent agent communication  
-- **Google Kubernetes Engine (GKE)**: Deploying alongside Bank of Anthos
-- **Gemini AI**: Powering intelligent fake data generation and security analysis
+## 💡 Inspiration
+The inspiration struck during a conversation about banking security vulnerabilities. Traditional fraud prevention focuses on detecting suspicious transactions after they occur, but what happens when someone is physically coerced into making transfers? Stories of ATM robberies and forced banking transactions made me realize we needed a fundamentally different approach, not just detecting threats, but actively protecting users in real-time dangerous situations through intelligent deception.
+
+## 🔍 What it does
+DSS creates a "panic mode" for banking applications using AI-powered deception. Users register with two passwords: their regular password for normal banking, and a duress password for emergency situations. When the duress password is entered, the system:
+
+- Instantly switches to a convincing fake banking interface
+- Displays AI-generated fake account balances and transaction histories
+- Allows "transfers" of fake money to satisfy attackers
+- Silently collects evidence and alerts authorities and send to the email, i used local email for this test purposes(mailhog)
+- Maintains identical UI/UX so the deception appears authentic
+
+The attacker sees what looks like a real banking session while the user safely escapes with their actual funds untouched.
+
+## 🔧 How we built it
+Built on **Google Kubernetes Engine** with a microservices architecture, DSS operates as an intelligent security layer without modifying existing bank of anthos api rather communicating to it viz the mcpclient:
+
+**Core Architecture:**
+- **Authentication Gateway**: Dual password validation and user routing
+- **Decoy Orchestrator**: Manages fake banking interface and data consistency  
+- **Security Monitor**: Real-time threat detection and evidence collection
+- **Data Generator**: AI-powered realistic fake financial data creation
+- **Alert System**: Multi-channel emergency response coordination
+
+**Key Technologies:**
+- **GKE**: Container orchestration and scaling
+- **Google Gemini AI**: Intelligent fake data generation with personalized spending patterns
+- **Agent Development Kit (ADK)**: Building cooperative AI agents
+- **A2A Protocol**: Agent-to-agent communication for coordinated responses
+- **Model Context Protocol (MCP)**: Secure API communication with existing banking services
+- **Javascript**: Programming language used for the micro backend created and the frontend too
+
+**AI Intelligence:**
+The system uses Gemini AI to analyze real user spending patterns and generate mathematically consistent fake financial histories. Each fake transaction, balance, and merchant interaction is crafted to match the user's authentic behavior, making the deception completely believable. And in real application, the transfer might be locked in a kind of pending mode which mock a network issues so that the approach won't be misused/abused for fraudulent activities.
+
+## 🧩 Challenges we ran into
+**Data Authenticity**: Creating fake financial data that's convincing required deep analysis of spending psychology. The AI needed to understand not just transaction amounts, but timing patterns, merchant preferences, and seasonal behaviors. So the algorithm was quite buggy on the many instance
+
+**Response Time Consistency**: Ensuring fake banking responses matched real system performance was crucial - any delay could reveal the deception. We optimized caching strategies and AI inference to maintain sub-200ms response times.
+
+**Security Architecture**: Building a system that protects users while maintaining evidence integrity posed complex encryption and audit trail challenges. Every security event needed immutable logging without compromising user safety. 
+
+**Future Fraudulent**: Even Though this can be used wrongly or misunderstood in the future, hence supporting fake transfers and lot of money scam, but a banking operator or merchandise that will go this route, should make sure all dss transfers are in pending state and not successful to avoid story that touches.
+
+**Agent Coordination**: Implementing seamless A2A communication between multiple AI agents required sophisticated message passing and consensus mechanisms to ensure coordinated responses.
+
+## 🏅 Accomplishments that we're proud of
+- **Deploying of the Dss cluster on the GKE engine** - After rigorous up and downs, i was able to successfully deploy the Dss application alongside the MCP client to communicate with the existing BOA microservices
+
+- **Gemini AI Smart financial analysis and data generation** - Gemini was able to monitor user financial spending and generate fake data for the purpose of convincing robbers or threat against fake alert transfer
+
+## 📚 What we learned
+**AI Personalization Complexity**: Understanding human financial behavior patterns is incredibly nuanced. Simple randomization creates obviously fake data, but AI-driven personalization based on real patterns creates convincing deception.
+
+**Security vs Usability Balance**: The most secure system is useless if people can't use it under stress. Every design decision prioritized user experience during high-stress situations.
+
+**Microservices Orchestration**: Coordinating multiple AI agents across distributed services taught us valuable lessons about event-driven architectures and service mesh communication patterns.
+
+**Ethical Technology Design**: Building deception technology requires careful consideration of use cases, safeguards, and responsible deployment practices.
+
+## 🚀 What's next for Duress Security System (DSS)
+**Enhanced AI Capabilities**: Integrate more sophisticated behavioral analysis using advanced ML models to detect duress situations automatically, even without explicit duress password usage.
+
+**Multi-Modal Security**: Expand beyond banking to protect other financial apps, cryptocurrency wallets, and digital payment systems with similar panic mode functionality.
+
+**Biometric Integration**: Add voice stress analysis, typing pattern changes, and other biometric indicators to automatically trigger protection modes.
+
+**Global Emergency Integration**: Build partnerships with international emergency services and law enforcement for coordinated response protocols.
+
+**Open Source Framework**: Develop a standardized duress protection framework that any financial institution can implement, creating an industry-wide safety standard.
+
+**Compliance Certification**: Work toward regulatory approval and security certifications to enable widespread adoption across banking institutions.
+
+**Mobile App Integration**: It will not be used on website, maybe admin dashboard, grafana loggings and alert might still remain web based, more functionalities will stay on the mobile app, hence bringing about more confidence from the user.
+
+The ultimate vision is making DSS a standard security feature in all financial applications, turning a moment of vulnerability into an opportunity for protection and justice.
 
 ### 🔧 Core Technologies
 
@@ -306,6 +450,181 @@ This project demonstrates:
 - **Mobile Integration**: Native mobile app duress features
 - **IoT Integration**: Environmental sensors for context awareness
 - **Blockchain Evidence**: Immutable evidence chain using blockchain
+
+## 💻 Local Testing & Development
+
+### Prerequisites
+- Docker and Docker Compose
+- Node.js (v18 or higher)
+- Git
+- A Google Cloud account (for GKE deployment)
+
+### Setup & Run Locally
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/your-username/duress-security-system.git
+   cd duress-security-system
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   # Edit .env file with your local settings
+   ```
+
+4. **Start the development environment**
+   ```bash
+   # Start all services with Docker Compose
+   docker-compose up -d
+   
+   # Or start individual components
+   docker-compose up -d auth-gateway
+   docker-compose up -d decoy-orchestrator
+   docker-compose up -d security-monitor
+   ```
+
+5. **Access the application**
+   - Frontend: http://localhost:3000
+   - Admin Dashboard: http://localhost:3001
+   - Email Testing (Mailhog): http://localhost:8025
+
+6. **Run tests**
+   ```bash
+   npm test
+   ```
+
+### Testing Features
+
+1. **Normal Mode vs. Duress Mode**
+   - Login with normal password: `regular123`
+   - Login with duress password: `duress456`
+   - Compare the interfaces and functionality
+
+2. **Email Alerts**
+   - Trigger duress mode and check Mailhog for alert emails
+   - http://localhost:8025
+
+3. **Admin Dashboard**
+   - Monitor duress events: http://localhost:3001/events
+   - View security logs: http://localhost:3001/logs
+
+## 🚀 Deployment to Google Kubernetes Engine (GKE)
+
+### Prerequisites
+- Google Cloud SDK (gcloud CLI)
+- kubectl
+- A Google Cloud Project with GKE API enabled
+- Docker
+
+### Deployment Steps
+
+1. **Set up Google Cloud Environment**
+   ```bash
+   # Login to Google Cloud
+   gcloud auth login
+   
+   # Set your project
+   gcloud config set project YOUR_PROJECT_ID
+   
+   # Enable required APIs
+   gcloud services enable container.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+   ```
+
+2. **Create a GKE Cluster**
+   ```bash
+   gcloud container clusters create duress-security-cluster \
+     --zone us-central1-a \
+     --num-nodes 3 \
+     --machine-type e2-standard-2
+   ```
+
+3. **Create Artifact Registry repository**
+   ```bash
+   gcloud artifacts repositories create duress-security \
+     --repository-format=docker \
+     --location=us-central1
+   ```
+
+4. **Build and push Docker images**
+   ```bash
+   # Set location environment variable
+   $LOCATION="us-central1"
+   
+   # Build and push images (example using PowerShell)
+   ./Build-Images.ps1
+   
+   # Alternatively, build images manually
+   docker build -f frontend/Dockerfile -t $LOCATION-docker.pkg.dev/$PROJECT_ID/duress-security/frontend:latest .
+   docker build -f apps/auth-gateway/Dockerfile -t $LOCATION-docker.pkg.dev/$PROJECT_ID/duress-security/auth-gateway:latest .
+   
+   # Push images
+   docker push $LOCATION-docker.pkg.dev/$PROJECT_ID/duress-security/frontend:latest
+   docker push $LOCATION-docker.pkg.dev/$PROJECT_ID/duress-security/auth-gateway:latest
+   # Push remaining images similarly
+   ```
+
+5. **Deploy to GKE**
+   ```bash
+   # Get credentials for your cluster
+   gcloud container clusters get-credentials duress-security-cluster --zone us-central1-a
+   
+   # Deploy using script
+   ./Deploy-GKE-Hackathon.ps1
+   
+   # Or manually apply Kubernetes manifests
+   kubectl apply -f kubernetes/namespace.yaml
+   kubectl apply -f kubernetes/configmap.yaml
+   kubectl apply -f kubernetes/secrets.yaml
+   kubectl apply -f kubernetes/auth-gateway.yaml
+   kubectl apply -f kubernetes/decoy-orchestrator.yaml
+   kubectl apply -f kubernetes/frontend.yaml
+   # Apply remaining manifests
+   ```
+
+6. **Verify deployment**
+   ```bash
+   kubectl get pods -n duress-security
+   kubectl get services -n duress-security
+   ```
+
+7. **Access the application**
+   ```bash
+   # Get the external IP of the frontend service
+   kubectl get service frontend -n duress-security
+   
+   # Access the application at http://<EXTERNAL_IP>
+   ```
+
+### Monitoring & Logs
+
+1. **View logs**
+   ```bash
+   # View logs for a specific pod
+   kubectl logs -f <pod-name> -n duress-security
+   
+   # View logs for a specific container within a pod
+   kubectl logs -f <pod-name> -c <container-name> -n duress-security
+   ```
+
+2. **Access monitoring dashboards**
+   ```bash
+   # Port-forward Grafana
+   kubectl port-forward svc/grafana 3000:3000 -n monitoring
+   # Access at http://localhost:3000
+   ```
+
+## 📚 Additional Resources
+
+- [Deployment Status](./DEPLOYMENT-STATUS.md)
+- [Security Design Documentation](./docs/security-design.md)
+- [API Documentation](./docs/api-docs.md)
+- [Contributing Guidelines](./CONTRIBUTING.md)
 
 ---
 

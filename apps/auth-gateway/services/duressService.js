@@ -443,6 +443,130 @@ class DuressService {
   }
 
   /**
+   * Record a fake transaction for a user in duress mode
+   */
+  async recordFakeTransaction(userId, transaction) {
+    try {
+      // In a real implementation, this would be stored in a database
+      // For demo purposes, we'll just log it and increment a counter for Prometheus
+      logger.info('Recorded fake transaction in duress mode', { 
+        userId, 
+        transactionId: transaction.transactionId,
+        amount: transaction.amount
+      });
+      
+      // This would update Prometheus metrics in a real implementation
+      // In a full implementation, we would use something like:
+      // duress_transactions_total.inc({ user: userId });
+      
+      // Send the transaction data to Grafana via a webhook or API if available
+      if (this.alertWebhookUrl) {
+        try {
+          await axios.post(this.alertWebhookUrl, {
+            event: 'duress_transaction',
+            userId,
+            timestamp: new Date().toISOString(),
+            data: transaction
+          });
+          logger.info('Duress transaction alert sent to monitoring system', { 
+            userId, 
+            transactionId: transaction.transactionId 
+          });
+        } catch (alertError) {
+          logger.error('Failed to send transaction alert to monitoring system', { 
+            userId, 
+            error: alertError.message 
+          });
+        }
+      }
+      
+      return { success: true };
+    } catch (error) {
+      logger.error('Error recording fake transaction', { userId, error: error.message });
+      throw error;
+    }
+  }
+  
+  /**
+   * Send a notification email about a payment in duress mode
+   */
+  async sendPaymentEmail(userId, transaction) {
+    try {
+      const nodemailer = require('nodemailer');
+      
+      // Configure email transport to use MailHog
+      const transporter = nodemailer.createTransport({
+        host: 'mailhog',  // Docker service name
+        port: 1025,        // MailHog SMTP port
+        secure: false,     // No TLS for MailHog
+        ignoreTLS: true    // Ignore TLS requirement
+      });
+      
+      // Use environment variable or fallback to a default value
+      const recipient = process.env.EMERGENCY_CONTACT_EMAIL || 'security-alerts@example.com';
+      
+      // Prepare email content
+      const mailOptions = {
+        from: 'security@duress-system.com',
+        to: recipient,
+        subject: `⚠️ URGENT DURESS ALERT: Payment Activity Detected`,
+        html: `
+          <div style="background-color: #ffebee; padding: 20px; border-left: 5px solid #c62828;">
+            <h2 style="color: #c62828;">⚠️ DURESS SYSTEM ALERT - HIGH PRIORITY</h2>
+            <p style="font-size: 16px;">A payment was made while user <strong>${userId}</strong> is in <span style="color: #c62828; font-weight: bold;">DURESS MODE</span>.</p>
+            
+            <h3>Transaction Details:</h3>
+            <ul style="font-size: 15px; background-color: #fff; padding: 15px; border-radius: 5px;">
+              <li><strong>Amount:</strong> $${Math.abs(transaction.amount).toFixed(2)}</li>
+              <li><strong>Recipient:</strong> ${transaction.recipient || 'Unknown'}</li>
+              <li><strong>Description:</strong> ${transaction.description}</li>
+              <li><strong>Transaction ID:</strong> ${transaction.transactionId}</li>
+              <li><strong>Time:</strong> ${new Date(transaction.timestamp).toLocaleString()}</li>
+            </ul>
+            
+            <div style="background-color: #fffde7; padding: 15px; margin-top: 20px; border-radius: 5px; border-left: 5px solid #fbc02d;">
+              <p style="font-weight: bold; color: #c62828;">IMPORTANT INFORMATION:</p>
+              <p>This transaction is <strong>NOT ACTUALLY BEING PROCESSED</strong> as the user is in duress mode.</p>
+              <p>The user may be under coercion or in danger. Please follow established security protocols immediately.</p>
+            </div>
+            
+            <div style="margin-top: 20px; background-color: #e8f5e9; padding: 15px; border-radius: 5px; border-left: 5px solid #388e3c;">
+              <p style="font-weight: bold;">Action Required:</p>
+              <ol>
+                <li>Contact security team immediately</li>
+                <li>Implement emergency response protocol</li>
+                <li>Do not attempt to contact the user directly</li>
+                <li>Monitor account for additional suspicious activity</li>
+              </ol>
+            </div>
+            
+            <p style="font-size: 12px; margin-top: 30px; color: #757575;">
+              This is an automated security alert from the Bank of Anthos Duress System. 
+              Please do not reply to this email.
+            </p>
+          </div>
+        `
+      };
+      
+      // Send the email
+      const info = await transporter.sendMail(mailOptions);
+      
+      logger.info('Duress payment alert email sent', { 
+        userId, 
+        messageId: info.messageId,
+        transactionId: transaction.transactionId,
+        recipient
+      });
+      
+      return { success: true, messageId: info.messageId };
+    } catch (error) {
+      logger.error('Error sending payment email alert', { userId, error: error.message });
+      // Don't throw the error as this is a secondary function
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
    * Set duress password for existing user
    */
   async setDuressPassword(username, duressPassword) {

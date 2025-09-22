@@ -99,4 +99,6 @@ customer_data/
 *.csv
 *.xlsx
 backup/
-
+config/*.json
+*.ps1
+*.sh

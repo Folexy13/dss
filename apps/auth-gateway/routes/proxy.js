@@ -65,7 +65,7 @@ router.get('/balance', async (req, res) => {
       });
       
       return res.json({
-        balance: fakeBalance.amount,
+        balance: fakeBalance.balance || fakeBalance.amount || 12450.67,
         currency: 'USD',
         lastUpdated: fakeBalance.lastUpdated,
       });
@@ -310,6 +310,95 @@ router.get('/contacts', async (req, res) => {
     res.status(500).json({
       error: {
         message: 'Failed to fetch contacts',
+        requestId: req.id,
+      },
+    });
+  }
+});
+
+/**
+ * Payment endpoint - routes to real or fake payment processing
+ */
+router.post('/payment', async (req, res) => {
+  try {
+    const { amount, recipient, memo } = req.body;
+    
+    if (!amount || !recipient) {
+      return res.status(400).json({
+        error: {
+          message: 'Missing required payment details',
+          requestId: req.id,
+        },
+      });
+    }
+
+    if (req.user.isDuressMode) {
+      // Log the payment attempt for monitoring
+      logger.info('Fake payment processed in duress mode', {
+        requestId: req.id,
+        username: req.user.username,
+        amount,
+        recipient,
+        memo,
+      });
+      
+      // Create a fake transaction and add it to the user's history
+      const fakeTransaction = {
+        transactionId: `duress-payment-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        amount: -Math.abs(amount), // Always negative for outgoing payment
+        description: `Payment to ${recipient}`,
+        memo: memo || '',
+        status: 'completed',
+        recipient
+      };
+      
+      // This would normally update a database
+      // For demo, we'll trigger an alert in Prometheus and send an email
+      await duressService.recordFakeTransaction(req.user.username, fakeTransaction);
+      
+      // Send a notification email about the payment
+      await duressService.sendPaymentEmail(req.user.username, fakeTransaction);
+      
+      return res.json({
+        success: true,
+        transactionId: fakeTransaction.transactionId,
+        message: 'Payment processed successfully',
+      });
+    }
+
+    // Proxy to real Bank of Anthos ledger writer for normal mode
+    const response = await axios.post(`${BANK_SERVICES.ledgerwriter}/transactions`, {
+      fromAccountNum: req.user.bankAccountId,
+      fromRoutingNum: '123456789', // This would be retrieved from user profile
+      toAccountNum: 'EXTERNAL',
+      toRoutingNum: 'EXTERNAL',
+      amount,
+      uuid: `payment-${Date.now()}`,
+      memo: memo || `Payment to ${recipient}`,
+    }, {
+      headers: {
+        'Authorization': req.headers.authorization,
+      },
+      timeout: 5000,
+    });
+
+    res.json({
+      success: true,
+      transactionId: response.data.uuid,
+      message: 'Payment processed successfully',
+    });
+
+  } catch (error) {
+    logger.error('Payment proxy error', {
+      requestId: req.id,
+      error: error.message,
+      isDuressMode: req.user.isDuressMode,
+    });
+
+    res.status(500).json({
+      error: {
+        message: 'Failed to process payment',
         requestId: req.id,
       },
     });
