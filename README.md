@@ -463,7 +463,7 @@ This project demonstrates:
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/duress-security-system.git
+   git clone https://github.com/folexy13/dss.git
    cd duress-security-system
    ```
 
